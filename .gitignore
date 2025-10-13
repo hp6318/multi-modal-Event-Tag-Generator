@@ -1,0 +1,5 @@
+data/
+*.json
+.cache/
+output/
+__pycache__/
