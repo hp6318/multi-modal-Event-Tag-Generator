@@ -1,0 +1,39 @@
+# Event Tag Generator - Environment Setup
+
+## Prerequisites
+
+- CONDA for setting up virtual environment
+
+## Setup Steps
+
+1. **Clone the repository**
+    ```
+    git clone <repository-url>
+    cd event-tag-generator
+    ```
+
+2. **Create and activate a virtual environment**
+    ```
+    conda create -n vllm python=3.12
+    conda activate vllm
+    ```
+
+3. **Install dependencies**
+    ```
+    pip3 install torch torchvision
+    pip install git+https://github.com/huggingface/transformers
+    pip install qwen-vl-utils
+    pip install decord
+    pip install streamlit==1.49.0
+    pip insall pillow==11.3.0
+    ```
+
+4. **Run the application**
+    ```
+    streamlit run video_app.py
+    ```
+
+## Useful Commands
+
+- Deactivate virtual environment: `deactivate vllm`
+
