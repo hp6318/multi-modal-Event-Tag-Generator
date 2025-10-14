@@ -117,7 +117,9 @@ def query_video(prompt, use_frames=True, frames_path="/datassd4/users/hardik/dev
         video_inputs, video_metadatas = list(video_inputs), list(video_metadatas)
     else:
         video_metadatas = None
-
+    
+    print(video_metadatas) # Debugging line to check video metadata
+    
     inputs = processor(
         text=[text],
         images=image_inputs,
