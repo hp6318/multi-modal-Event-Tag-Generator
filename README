@@ -26,6 +26,7 @@
     pip install decord
     pip install streamlit==1.49.0
     pip insall pillow==11.3.0
+    pip install opencv-python==4.12.0
     ```
 
 4. **Run the application**

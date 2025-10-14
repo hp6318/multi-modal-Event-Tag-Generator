@@ -9,6 +9,7 @@ from video_summary import query_video, tag_generation_prompt  # import your main
 from utils.video_utils import get_video_frames
 import tempfile
 import cv2
+import subprocess
 
 # -------------------------
 # Streamlit app
@@ -64,35 +65,56 @@ if process_button:
         first_frame = np.array(Image.open(image_files[0]))
         height, width = first_frame.shape[:2]
         
-        temp_video_path_to_delete = None # Initialize cleanup variable
+        # --- File paths for the two videos ---
+        temp_file_opencv = tempfile.mktemp(suffix=".mp4") # Video created by OpenCV
+        temp_file_h264   = tempfile.mktemp(suffix=".mp4") # Video re-encoded by FFMPEG
 
-        try:
-            # Use .mp4 as it's the most widely supported
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".mp4") as tmp_video:
-                temp_video_path_to_delete = tmp_video.name
+        try:            
+            # 1. Create the intermediate video using the basic, working codec ('mp4v' or 'MJPG')
+            # 'mp4v' often works best for a container that ffmpeg can easily read.
+            out = cv2.VideoWriter(
+                temp_file_opencv, 
+                cv2.VideoWriter_fourcc(*'mp4v'), # Use basic MPEG-4 Part 2
+                raw_fps, 
+                (width, height)
+            )
+
+            if not out.isOpened():
+                st.error("CV2 VideoWriter failed to initialize. Cannot proceed with FFMPEG fix.")
+                st.stop()
                 
-                # Try 'mp4v' or 'XVID' again. 'mp4v' is MPEG-4 Part 2.
-                # If your server has H.264 support, using 'X264' or 'avc1' is best.
-                out = cv2.VideoWriter(
-                    temp_video_path_to_delete, 
-                    cv2.VideoWriter_fourcc(*'X264'), # Use 'mp4v'
-                    raw_fps, 
-                    (width, height)
-                )
-                
-                for f in image_files:
-                    frame = cv2.cvtColor(np.array(Image.open(f)), cv2.COLOR_RGB2BGR)
-                    out.write(frame)
-                out.release()
+            for f in image_files:
+                # Ensure frame is read in color (RGB) and converted to OpenCV's BGR
+                frame = cv2.cvtColor(np.array(Image.open(f)), cv2.COLOR_RGB2BGR)
+                out.write(frame)
+            out.release()
             
-            # This is the standard, reliable way to display the video file
-            st.video(temp_video_path_to_delete)
+            # 2. Use subprocess.call to re-encode to browser-compatible H.264
+            # We use `libx264` codec for broad web compatibility.
+            ffmpeg_command = f"ffmpeg -y -i {temp_file_opencv} -c:v libx264 -pix_fmt yuv420p {temp_file_h264}"
+            
+            # Run the command and capture output (optional)
+            result = subprocess.run(ffmpeg_command.split(), capture_output=True, text=True)
+            
+            if result.returncode != 0:
+                st.error(f"FFMPEG re-encoding failed! Error: {result.stderr}")
+                st.stop()
+
+            # 3. Display the final, browser-compatible video
+            st.success("Preview video successfully generated")
+            st.video(temp_file_h264)
+            
+        except Exception as e:
+            st.error(f"An unexpected error occurred during processing: {e}")
             
         finally:
-            # We are NOT deleting the file here. If it plays now, the previous issue
-            # was a file lock/deletion race condition. If it still doesn't play, 
-            # the issue is the codec/file content itself.
-            pass 
+            # 4. Clean up BOTH temporary files
+            if os.path.exists(temp_file_opencv):
+                os.unlink(temp_file_opencv)
+            if os.path.exists(temp_file_h264):
+                os.unlink(temp_file_h264)
+            st.cache_data.clear() # Optional: Clear cache to ensure files are released
+
     else:
         st.error("Please upload a video or enter a URL.")
         st.stop()
