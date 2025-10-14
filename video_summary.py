@@ -1,6 +1,6 @@
 import os
 
-os.environ["CUDA_VISIBLE_DEVICES"] = "4,5"  # Set to the GPU IDs you want to use
+os.environ["CUDA_VISIBLE_DEVICES"] = "2,3"  # Set to the GPU IDs you want to use
 
 from transformers import Qwen3VLMoeForConditionalGeneration, AutoProcessor
 from qwen_vl_utils import process_vision_info
