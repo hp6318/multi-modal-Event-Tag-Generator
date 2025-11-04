@@ -15,7 +15,7 @@ from transformers import CLIPProcessor, CLIPModel
 
 class TelemetryEncoder(nn.Module):
     """Encodes telemetry sequence (T,7) → 512-D embedding."""
-    def __init__(self, input_dim=7, hidden_dim=128, n_layers=2, embed_dim=512):
+    def __init__(self, input_dim=8, hidden_dim=128, n_layers=2, embed_dim=512):
         super().__init__()
         encoder_layer = nn.TransformerEncoderLayer(
             d_model=hidden_dim, nhead=4, dim_feedforward=hidden_dim*2,

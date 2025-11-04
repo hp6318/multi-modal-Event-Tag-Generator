@@ -44,10 +44,10 @@ def make_windows_for_video(video_folder: Path, out_dir: Path,
     frames_dir_frontLeft = video_folder / "FRONT_LEFT"  
     frames_dir_front= video_folder / "FRONT"  
     
-    telemetry_path = video_folder / "trajectory_data.npz"
+    telemetry_path = video_folder / f"{video_id}.npz"
     notes_path = video_folder / "observer_notes_with_criticisms" / f"{video_id}.json" 
 
-    if not frames_dir_frontRight.exists() or not frames_dir_frontLeft.exists() or not frames_dir_front.exists() or not telemetry_dir.exists() or not notes_dir.exists():
+    if not frames_dir_frontRight.exists() or not frames_dir_frontLeft.exists() or not frames_dir_front.exists() or not telemetry_path.exists() or not notes_path.exists():
         print(f"Skipping {video_folder}: missing frames or telemetry or notes")
         return []
 
@@ -58,11 +58,15 @@ def make_windows_for_video(video_folder: Path, out_dir: Path,
     n_frames = len(frame_files_frontRight) 
     
     # load telemetry data
-    telemetry_data = np.load(telemetry_path) # Keys: 'trajector', 'velocity', 'acceleration', 'intent'
+    '''
+        Keys: ['future_traj', 'past_traj', 'past_vel', 'past_acc', 'intent']
+        Shapes: (N, 3), (N, 3), (N, 2), (N, 2), (N,)
+    '''
+    telemetry_data = np.load(telemetry_path) 
     
-    if telemetry_data['trajectory'].shape[0] != n_frames:
-        print(f"Warning: telemetry frames {telemetry_data['trajectory'].shape[0]} != video frames {n_frames} in {video_folder}")
-    
+    if telemetry_data['past_traj'].shape[0] != n_frames:
+        print(f"Warning: telemetry frames {telemetry_data['past_traj'].shape[0]} != video frames {n_frames} in {video_folder}")
+
     # load observer notes
     notes = load_notes(notes_path) # list of dicts with "timestamp" and "note"
 
@@ -134,10 +138,14 @@ def convertTimeToSec(time_str):
         return 0.0
 
 def loadTelemetrySegment(telemetry_data, start_frame, end_frame):
-    trajectory = telemetry_data['trajectory'][start_frame:end_frame]  # (T, 3)
-    velocity = telemetry_data['velocity'][start_frame:end_frame]      # (T, 2)
-    acceleration = telemetry_data['acceleration'][start_frame:end_frame]  # (T, 2)
-    intent = telemetry_data['intent'][start_frame:end_frame]          # (T, 1)
+    '''
+        Keys: ['future_traj', 'past_traj', 'past_vel', 'past_acc', 'intent']
+        Shapes: (N, 3), (N, 3), (N, 2), (N, 2), (N,)
+    '''
+    trajectory = telemetry_data['future_traj'][start_frame:end_frame]  # (T, 3)
+    velocity = telemetry_data['past_vel'][start_frame:end_frame]      # (T, 2)
+    acceleration = telemetry_data['past_acc'][start_frame:end_frame]  # (T, 2)
+    intent = np.expand_dims(telemetry_data['intent'], axis=1)[start_frame:end_frame]          # (T, 1)
     telemetry_segment = np.concatenate([trajectory, velocity, acceleration, intent], axis=1)  # (T, 8)
     return telemetry_segment
 
@@ -150,7 +158,7 @@ def build_manifest(data_root, out_root, fps=10, window_sec=2.0, stride_sec=None,
 
     all_entries = []
     # iterate subfolders
-    for video_folder in sorted([p for p in data_root.iterdir() if p.is_dir()]):
+    for video_folder in sorted([p for p in data_root.iterdir() if p.is_dir()][:10]):
         print("Processing", video_folder.name)
         entries = make_windows_for_video(video_folder, windows_dir, fps=fps,
                                          window_sec=window_sec, stride_sec=stride_sec,

@@ -78,7 +78,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     ds = MultimodalWindowDataset(args.manifest_path, args.windows_dir, img_size=DEFAULT_IMG_SIZE)
     print("Length:", len(ds))
-    sample = ds[0]
+    sample = ds[5]
     print("frames shape:", sample['frames'].shape)
     print("telemetry shape:", sample['telemetry'].shape)
     print("notes:", sample['notes'])

@@ -1,12 +1,26 @@
 # selfsup_pretrain.py
 import argparse
+import sys
 import torch, random, numpy as np
 from torch.utils.data import DataLoader
-from dataset.build_dataset import MultimodalWindowDataset
-from model.fusion_model import MultimodalFusionModel  
 import torch.nn.functional as F
 from tqdm import tqdm
 from pathlib import Path
+
+sys.path.append(str(Path(__file__).parent.parent))  # to import from model/ and dataset/
+from dataset.build_dataset import MultimodalWindowDataset
+from model.fusion_model import MultimodalFusionModel
+from torch.utils.data._utils.collate import default_collate
+
+def safe_collate(batch):
+    batch_out = {}
+    for key in batch[0].keys():
+        try:
+            batch_out[key] = default_collate([b[key] for b in batch])
+        except Exception:
+            batch_out[key] = [b[key] for b in batch]
+    return batch_out
+
 
 # Simple augmentations
 def augment_frames(frames_tensor):
@@ -58,7 +72,7 @@ def nt_xent_loss(z1, z2, temperature=0.07):
 
 def train_selfsup(manifest, windows_dir, epochs=10, batch_size=32, lr=1e-4, device='cuda'):
     ds = MultimodalWindowDataset(manifest, windows_dir)  # returns frames (T,3,H,W), telemetry (T,7)
-    loader = DataLoader(ds, batch_size=batch_size, shuffle=True, num_workers=8, pin_memory=True)
+    loader = DataLoader(ds, batch_size=batch_size, shuffle=True, num_workers=8, pin_memory=True, collate_fn=safe_collate)
     
     model = MultimodalFusionModel(device=device).to(device)
     # freeze text encoder and CLIP image backbone if you want (speeds up)
