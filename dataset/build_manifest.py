@@ -139,7 +139,7 @@ def convertTimeToSec(time_str):
 
 def loadTelemetrySegment(telemetry_data, start_frame, end_frame):
     '''
-        Keys: ['future_traj', 'past_traj', 'past_vel', 'past_acc', 'intent']
+        Keys: ['future_traj', 'past_vel', 'past_acc', 'intent']
         Shapes: (N, 3), (N, 3), (N, 2), (N, 2), (N,)
     '''
     trajectory = telemetry_data['future_traj'][start_frame:end_frame]  # (T, 3)

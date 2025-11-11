@@ -10,16 +10,16 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))  # to import from model/ and dataset/
 from dataset.build_dataset import MultimodalWindowDataset
 from model.fusion_model import MultimodalFusionModel
-from torch.utils.data._utils.collate import default_collate
+from dataset.dataset_utils import safe_collate
 
-def safe_collate(batch):
-    batch_out = {}
-    for key in batch[0].keys():
-        try:
-            batch_out[key] = default_collate([b[key] for b in batch])
-        except Exception:
-            batch_out[key] = [b[key] for b in batch]
-    return batch_out
+# def safe_collate(batch):
+#     batch_out = {}
+#     for key in batch[0].keys():
+#         try:
+#             batch_out[key] = default_collate([b[key] for b in batch])
+#         except Exception:
+#             batch_out[key] = [b[key] for b in batch]
+#     return batch_out
 
 
 # Simple augmentations
